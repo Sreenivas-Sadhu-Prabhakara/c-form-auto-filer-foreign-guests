@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
+<title>Form C preparer and foreigner register for small hotels and homestays &middot; Open MSME</title>
+<meta name="description" content="Free offline app for homestays, guesthouses and small hotels in India: reads the passport MRZ with every ICAO 9303 check digit verified, prepares Form C for a foreign guest and keeps an append-only foreigner register. It does not submit anything &mdash; you file on the FRRO portal yourself.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Form C preparer and foreigner register for small hotels and homestays">
+<meta property="og:description" content="Reads the passport machine-readable zone, checks every ICAO 9303 check digit, prepares Form C and keeps a tamper-evident foreigner register. Nothing is transmitted.">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/accent.css">
+<script src="assets/theme-init.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="./">
+      <span class="dot"></span>
+      <b>Open MSME</b>
+      <span class="tag">Form C preparer</span>
+    </a>
+    <span class="sp"></span>
+    <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
+    <button class="themer" data-themer type="button">Theme</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Tourism &amp; hospitality &middot; India</div>
+      <h1>Form C preparer and foreigner register for small hotels and homestays</h1>
+      <p class="lede">A foreign guest hands over a passport at the desk. The app reads the two machine-readable lines at the bottom of the data page, verifies <strong>every ICAO 9303 check digit</strong> before it accepts a single field, maps what it read onto a Form C draft, and keeps the whole thing in an append-only register you can hand to an inspector.</p>
+      <div class="who">
+        <span class="pill">Homestays, guesthouses and small hotels hosting foreign tourists</span>
+        <span class="pill reg">Registration of Foreigners Act, 1939</span>
+        <span class="pill reg">Form C &middot; Bureau of Immigration / FRRO</span>
+        <span class="pill reg">On-device only</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="card">
+
+      <div class="note">
+        <p><strong>It does not submit anything.</strong> This app <em>prepares</em> and <em>exports</em> Form C data. It has no portal credentials, it makes no network calls of any kind, and it cannot send a form anywhere. <strong>You must file on the Bureau of Immigration / FRRO portal yourself.</strong></p>
+        <p>The register therefore tracks two different things, and never confuses them: <strong>prepared</strong> (the app did this) and <strong>filed on the portal</strong> (you did this, and you told the app so, with the acknowledgement the portal gave you). Nothing in the app can set the second one by itself, because nothing in the app can know it.</p>
+        <p>The catalog entry that this tool was built from calls it an &ldquo;auto-filer&rdquo;. It is not one. A hotelier who believes a form has been filed when it has only been exported faces exactly the penalty this tool exists to help avoid, so the word has been dropped everywhere it appeared.</p>
+      </div>
+
+      <div class="prose">
+        <h2>What it does</h2>
+        <p><strong>Reads the passport MRZ, properly.</strong> The machine-readable zone of a passport is a standardised thing: two lines of 44 characters, defined in ICAO Doc 9303, carrying check digits over the passport number, the date of birth, the date of expiry, the optional-data field and a composite over all of them. Each check digit is the character values times the repeating weights 7, 3, 1, summed, modulo 10. The app computes all five and compares them with what is printed.</p>
+        <p><strong>A failed check digit is a failed read.</strong> If any digit does not match, the app reports the zone as unread and takes <em>nothing</em> from it &mdash; not a partial passport number, not a name, not a date. A zone whose digits do not add up has been mis-typed, mis-scanned or altered, and a half-read passport number filed as if it were confirmed is worse than no read at all. The failure message names which group failed and never repeats a field value back at you.</p>
+        <p><strong>Maps the read onto a Form C draft.</strong> The MRZ carries the surname, the given names, sex, date of birth, nationality code, passport number, issuing state and date of expiry. It does not carry the place of issue, the visa, the date of arrival in India, or anything about the stay &mdash; so the app leaves those blank for you to fill, rather than guessing.</p>
+        <p><strong>Keeps an append-only register.</strong> No edit path, no delete path, no back-dating. A mistake is corrected by appending a new entry that names the entry it supersedes and says why; both stay visible for ever. Every entry hashes the previous entry&rsquo;s hash together with its own canonical form (SHA-256), and the app can re-walk the chain and name the entry at which it first breaks.</p>
+        <p><strong>Counts down against a window you set.</strong> The register shows how long is left to report each arrival &mdash; against a figure you type in Settings, labelled as yours, not as a rule the app knows.</p>
+        <p><strong>Exports, on paper or in a spreadsheet.</strong> A field-by-field Form C sheet for one guest, or the whole register as CSV. Both carry the same three warnings at the top, so a printed sheet still says what it is.</p>
+
+        <h2>Who it&rsquo;s for</h2>
+        <p>Homestays, guesthouses and small hotels in India that host foreign tourists, and that currently re-key passport and visa details into a government portal by hand with a queue at the desk. The app does the reading and the record-keeping; the filing stays with you.</p>
+
+        <h2>The rules it names, and the rules it does not invent</h2>
+        <p>The <strong>Registration of Foreigners Act, 1939</strong>, the <strong>Registration of Foreigners Rules, 1992</strong>, <strong>Form C</strong> and the <strong>Bureau of Immigration / FRRO</strong> are real and are named here by their real names. Three things about them are deliberately <em>not</em> encoded:</p>
+        <ul>
+          <li><strong>The exact field layout of Form C.</strong> The current prescribed layout on the FRRO portal could not be sourced for this tool, so the app uses <strong>its own working layout</strong>, kept in one file, labelled as such on every screen and at the top of every export. Check it field by field against the current portal form before you file. Exporting stays switched off until you tick, in Settings, that you have done so.</li>
+          <li><strong>The reporting deadline.</strong> There is a reporting requirement; its current computation &mdash; the clock it runs from, which guest categories it covers, what happens when it is missed &mdash; is not stated by this tool. The window is a number of hours you set, labelled &ldquo;check current rules&rdquo;, and the countdown is described as being against your figure. The app states no penalty amount and no exemption.</li>
+          <li><strong>Which country a nationality code means.</strong> The app ships no country-code table and will not expand <code>UTO</code> or <code>GBR</code> into a country name, because an authoritative-looking wrong nationality on a filing is worse than a blank field. You copy the nationality as printed on the data page.</li>
+        </ul>
+
+        <h2>How it works, at the desk</h2>
+        <ol class="steps">
+          <li>Fill in your establishment&rsquo;s name and address in Settings once, set the reporting window, and tick the two confirmations.</li>
+          <li>Press <strong>Add a guest</strong> and type or paste the two MRZ lines from the bottom of the passport data page.</li>
+          <li>Press <strong>Read the zone</strong>. Either every check digit matches &mdash; and the app lists all five and fills the fields it can &mdash; or the read fails loudly and fills nothing.</li>
+          <li>Fill in what the MRZ does not carry: nationality in words, the visa, the date and port of arrival in India, and the details of the stay. The arrival time has a one-tap &ldquo;now&rdquo; button.</li>
+          <li>Press <strong>Record as PREPARED</strong>. The entry joins the register, hashed onto the chain.</li>
+          <li>Export the sheet, file it on the FRRO portal yourself, and then record the portal&rsquo;s acknowledgement back in the app. That is a separate, explicit step with its own tick box and a required reference.</li>
+          <li>If something was mis-keyed, press <strong>Record a correction</strong>. The old entry stays; a new one supersedes it and says why.</li>
+        </ol>
+
+        <h2>Build &amp; run</h2>
+        <p>Flutter 3.44 or newer with Dart 3.12. The repository ships the Dart source, the tests and this page; generate the platform folders for whichever device you want and run it:</p>
+<pre><code>git clone https://github.com/Sreenivas-Sadhu-Prabhakara/c-form-auto-filer-foreign-guests.git
+cd c-form-auto-filer-foreign-guests
+
+flutter pub get
+flutter create . --platforms=android,ios   # or macos, linux, windows
+flutter run
+
+flutter test       # the MRZ, register, layout, window and export rules
+flutter analyze</code></pre>
+        <p>No web build is published, and none should be: Flutter web fetches its CanvasKit renderer from a Google CDN by default, and asks Google for a fallback font the moment a character falls outside the bundled font &mdash; both of which would be outbound requests from a tool that promises none. The app bundles the Roboto font that ships with the Flutter SDK, with its Apache-2.0 licence, and a test keeps every string in the app to plain ASCII so the fallback can never be triggered.</p>
+
+        <h2>What it stores, and who can read it</h2>
+        <p>One JSON document in the app&rsquo;s own private directory on the device, holding the register entries and your settings. Passport numbers, visa numbers and nationality are in it, because that is what a foreigner register is.</p>
+        <p>It can be read by this app, by anyone who can unlock the device, and by anyone who can read a backup of the device. Nobody else &mdash; there is no account, no server, no sync, no analytics and no network call anywhere in the code, and a test fails the build if an HTTP client, a socket or a URL launcher ever appears in it.</p>
+        <p>Passport numbers are masked in every list view (<code>******2C3</code>), and never appear in an export&rsquo;s file name or in a log line &mdash; the app writes no log lines at all.</p>
+        <p><strong>Retention.</strong> The app deletes nothing by itself; a register that deletes itself is no register. It states <em>no</em> statutory retention period, because none was sourced for this tool. Decide how long you keep the file, write that down, and delete it when your own policy says to. Uninstalling the app removes it.</p>
+      </div>
+
+      <h2>Features</h2>
+      <div class="featgrid">
+        <div class="feat">
+          <h3>Real MRZ parsing</h3>
+          <p>ICAO 9303 TD3, all five check digits under the 7-3-1 weighting, tested against the published specimen zone and against digits computed by hand.</p>
+        </div>
+        <div class="feat">
+          <h3>A failed read is a failure</h3>
+          <p>One wrong character and the zone is refused outright. No partially-parsed passport data is ever handed on as confirmed.</p>
+        </div>
+        <div class="feat">
+          <h3>Prepared is not filed</h3>
+          <p>Two separate states, two separate register entries. The app can never tick &ldquo;filed&rdquo; by itself.</p>
+        </div>
+        <div class="feat">
+          <h3>Append-only register</h3>
+          <p>No edit, no delete, no back-dating. Corrections are new entries that supersede and explain.</p>
+        </div>
+        <div class="feat">
+          <h3>Tamper-evident</h3>
+          <p>SHA-256 chain with a version-tagged canonical form, and a verify that names the entry where it breaks. Proven by a test that mutates a stored entry.</p>
+        </div>
+        <div class="feat">
+          <h3>Two clocks, never mixed</h3>
+          <p>The time an entry was recorded comes from the device clock. The arrival the guest asserts is a separate, separately-labelled field.</p>
+        </div>
+        <div class="feat">
+          <h3>Masked in lists</h3>
+          <p>Passport and visa numbers show their last three characters on any crowded screen, and never reach a file name.</p>
+        </div>
+        <div class="feat">
+          <h3>Blocked until checked</h3>
+          <p>Exporting stays shut until you confirm the field layout against the current portal form and the reporting window with the FRRO.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <p><strong>What this app does not do.</strong> It does <strong>not submit, file, upload or transmit anything</strong>, and it never will &mdash; it has no network code. It holds no portal credentials.</p>
+        <p>It does <strong>not scan</strong>. There is no camera capture and no OCR in this release: you type or paste the MRZ. No physical scanner test and no OCR accuracy measurement has been done, because there is no scanner and no OCR to measure.</p>
+        <p>It reads the <strong>two-line, 44-character passport zone only</strong> (ICAO 9303 TD3). Three-line TD1 identity cards, 36-character TD2 documents and MRV visa stickers use different field positions and are refused rather than mis-sliced &mdash; type those details by hand.</p>
+        <p>It uses <strong>its own working field layout</strong> for Form C, not the prescribed form, because the prescribed layout could not be sourced. Check it against the current portal form before you file.</p>
+        <p>It asserts <strong>no deadline, no penalty amount and no exemption</strong>. The reporting window is a figure you set and the app says so wherever it shows a countdown.</p>
+        <p>It does not expand nationality codes into country names, does not validate visa categories, does not check whether a passport or visa is valid for the stay, and does not decide whether a particular guest must be reported at all. Those are judgements for you and for the FRRO.</p>
+        <p>It is <strong>one device, one register</strong>. There is no sync and no automatic backup: if the phone is lost, wiped or reset, the register goes with it. The CSV export is the only backup and you have to remember to take it.</p>
+        <p>It makes nobody compliant. It prepares a record and helps you keep it; filing correctly and on time remains yours.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>Open MSME &middot; open-source tool for MSMEs in India &amp; the Philippines &middot; MIT</span>
+    <span><a href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a></span>
+  </div>
+</footer>
+
+<script src="assets/ui.js"></script>
+</body>
+</html>
