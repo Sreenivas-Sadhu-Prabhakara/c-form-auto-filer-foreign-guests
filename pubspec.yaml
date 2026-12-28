@@ -1,5 +1,5 @@
 name: cform_register
-description: "Prepares Form C for foreign guests and keeps an append-only foreigner register. On-device only. It does not submit anything."
+description: "Prepares Form III (formerly Form C) for foreign guests and keeps an append-only register of arrivals and departures. On-device only. It does not submit anything."
 publish_to: 'none'
 version: 1.0.0+1
 

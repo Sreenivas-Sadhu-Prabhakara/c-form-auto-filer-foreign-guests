@@ -49,7 +49,7 @@ class _CFormRegisterAppState extends State<CFormRegisterApp> {
     return RegisterScope(
       notifier: widget.store,
       child: MaterialApp(
-        title: 'Form C register',
+        title: 'Foreign guest register (Form III)',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         darkTheme: AppTheme.dark(),

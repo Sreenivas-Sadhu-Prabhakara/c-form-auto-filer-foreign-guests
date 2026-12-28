@@ -1,40 +1,49 @@
-/// **The one file that defines this tool's Form C working layout.**
+/// **The one file that defines this tool's report layout.**
 ///
-/// The Registration of Foreigners Act, 1939 and the Registration of Foreigners
-/// Rules, 1992 require the keeper of a hotel or other premises to report the
-/// arrival of a foreigner to the registration authority, and the Bureau of
-/// Immigration / FRRO calls that report **Form C**. Those are real, named
-/// instruments.
+/// Since 1 September 2025 the report a keeper of accommodation sends for a
+/// foreign guest is **Form III** under rule 17 of the Immigration and
+/// Foreigners Rules, 2025 (see `law.dart`); before that it was Form C under the
+/// Registration of Foreigners Act, 1939 and Rules, 1992. The file and its
+/// identifiers keep the old "form C" name because the field keys below are
+/// stored in every register entry and hashed into the chain: renaming them
+/// would make every saved register fail to verify.
 ///
-/// The exact field layout of the current Form C as published on the FRRO
-/// portal could **not** be sourced for this tool. So the field list below is
-/// **this tool's own working layout**, not the prescribed form. It is kept
-/// here, in one place, so it can be corrected in one edit, and every screen,
-/// export and document that shows it also carries [layoutWarning].
-///
-/// Check it field by field against the current portal form before you file.
+/// Form III as printed in the Gazette (G.S.R. 596(E)) lists: name and address
+/// of the premises and its phone; the guest's full name as in the passport,
+/// nationality, passport number, visa number or OCI number and type, contact
+/// phone in India, email, other remarks; arrived from, date and time of
+/// arrival, purpose of visit, previous place of stay; and date and time of
+/// departure and next destination. The list below covers all of those, plus
+/// passport and visa details hosts are usually asked for. The online portal
+/// form may ask for more or in another order, so this is still **this tool's
+/// own working layout**, and every screen and export that shows it carries
+/// [layoutWarning]. Check it against the portal before you file.
 library;
 
+import 'law.dart';
 import 'mrz.dart';
 
-/// Bump this when the field list below changes.
-const String formCLayoutVersion = 'working-layout-v1';
+/// Bump this when the field list below changes. v1 was the Form C layout; v2
+/// adds the Form III particulars v1 lacked.
+const String formCLayoutVersion = 'working-layout-v2';
 
 /// Shown on every screen that renders the layout, and printed at the top of
 /// every export. Changing the wording here changes it everywhere.
 const String layoutWarning =
-    'Field layout: this tool\'s own working layout '
-    '($formCLayoutVersion), NOT the prescribed Form C. The exact field list '
-    'and order of the current Form C on the FRRO portal was not available to '
-    'the author. Check every field against the current portal form before you '
-    'file.';
+    'Field layout: this tool\'s own working layout ($formCLayoutVersion). It '
+    'covers the particulars printed in Form III of the Immigration and '
+    'Foreigners Rules 2025, but the form on the portal may ask for more or in '
+    'another order. Check every field against the portal before you file.';
 
 /// The sentence that keeps the whole tool honest. Used in the app bar banner,
 /// in every export header and in the README.
 const String notSubmittedWarning =
-    'This tool PREPARES and EXPORTS Form C data. It does not submit anything, '
-    'to any portal, ever. It holds no portal credentials and makes no network '
-    'calls. You must file on the Bureau of Immigration / FRRO portal yourself.';
+    'This tool PREPARES and EXPORTS Form III data (Form C for stays '
+    'before 1 September 2025). It does not submit anything, to any portal, '
+    'ever. It holds no portal credentials and makes no network calls. You '
+    'must file on the Bureau of Immigration portal (indianfrro.gov.in) '
+    'yourself, within $arrivalReportHours hours of arrival and again within '
+    '$departureReportHours hours of departure.';
 
 /// Where a field's value is expected to come from.
 enum FormCSource {
@@ -104,9 +113,14 @@ const List<FormCField> formCFields = <FormCField>[
   ),
   FormCField(
     key: 'establishment_reference',
-    label: 'Your own hotel / FRRO registration reference',
+    label: 'Your establishment\'s reference on the portal',
     source: FormCSource.establishment,
     hint: 'Whatever identifier the portal asks you for. Left blank if none.',
+  ),
+  FormCField(
+    key: 'establishment_phone',
+    label: 'Phone / mobile number of the place of stay',
+    source: FormCSource.establishment,
   ),
   FormCField(
     key: 'surname',
@@ -191,10 +205,12 @@ const List<FormCField> formCFields = <FormCField>[
   ),
   FormCField(
     key: 'visa_number',
-    label: 'Visa number',
+    label: 'Visa number, or OCI card number',
     source: FormCSource.operatorFromDocument,
     sensitive: true,
-    hint: 'Typed from the visa. This tool does not read MRV visa zones.',
+    hint:
+        'Typed from the visa or the OCI card. OCI cardholders must be '
+        'reported too. This tool does not read MRV visa zones.',
   ),
   FormCField(
     key: 'visa_type',
@@ -234,28 +250,55 @@ const List<FormCField> formCFields = <FormCField>[
     source: FormCSource.operatorFromDocument,
   ),
   FormCField(
+    key: 'arrived_from',
+    label: 'Arrived from',
+    source: FormCSource.operatorAboutStay,
+  ),
+  FormCField(
+    key: 'previous_place_of_stay',
+    label: 'Previous place of stay',
+    source: FormCSource.operatorAboutStay,
+  ),
+  FormCField(
     key: 'arrived_at_property_at',
     label: 'Date and time of arrival at this establishment',
     source: FormCSource.operatorAboutStay,
     requiredForDraft: true,
     hint:
         'What the guest states. Kept separate from the time this entry was '
-        'recorded, which the app takes from the clock.',
+        'recorded, which the app takes from the clock. It also decides the '
+        'form: Form III from 1 September 2025, Form C before.',
   ),
   FormCField(
     key: 'expected_departure_date',
     label: 'Expected date of departure from this establishment',
     source: FormCSource.operatorAboutStay,
     isDate: true,
+    hint:
+        'A plan only. When the guest leaves, record the actual departure on '
+        'the guest\'s page: it has its own 24-hour report.',
   ),
   FormCField(
     key: 'next_destination',
-    label: 'Next destination',
+    label: 'Next destination / proceeding to',
     source: FormCSource.operatorAboutStay,
   ),
   FormCField(
     key: 'purpose_of_visit',
     label: 'Purpose of visit',
+    source: FormCSource.operatorAboutStay,
+    hint:
+        'Form III offers: Tourism, Business, Employment, Medical, Student, '
+        'Conference, Others (with details).',
+  ),
+  FormCField(
+    key: 'contact_phone_in_india',
+    label: 'Guest\'s contact phone in India',
+    source: FormCSource.operatorAboutStay,
+  ),
+  FormCField(
+    key: 'email',
+    label: 'Guest\'s email',
     source: FormCSource.operatorAboutStay,
   ),
   FormCField(
@@ -336,7 +379,7 @@ String maskIdentifier(String value) {
   return '${'*' * (v.length - 3)}${v.substring(v.length - 3)}';
 }
 
-/// The values of one guest's Form C draft, keyed by [FormCField.key].
+/// The values of one guest's report draft, keyed by [FormCField.key].
 typedef FormCValues = Map<String, String>;
 
 /// Same values, with every [FormCField.sensitive] field masked. This is what

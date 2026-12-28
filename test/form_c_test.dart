@@ -15,7 +15,8 @@ void main() {
 
     test('it says in its own text that it is not the prescribed form', () {
       expect(layoutWarning, contains(formCLayoutVersion));
-      expect(layoutWarning, contains('NOT the prescribed Form C'));
+      expect(layoutWarning, contains('own working layout'));
+      expect(layoutWarning, contains('Form III'));
       expect(layoutWarning, contains('before you file'));
     });
 

@@ -3,13 +3,14 @@ import 'package:flutter/services.dart';
 
 import '../data/register_store.dart';
 import '../domain/form_c.dart';
+import '../domain/law.dart';
 import '../domain/mrz.dart';
 import '../domain/register.dart';
 import 'app_scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// Preparing a Form C draft: read the passport MRZ, then fill in what the MRZ
+/// Preparing a Form III draft (Form C for an arrival before 1 September 2025): read the passport MRZ, then fill in what the MRZ
 /// does not carry.
 ///
 /// The same screen records a correction, which is appended as a new entry
@@ -183,7 +184,7 @@ class _GuestFormScreenState extends State<GuestFormScreen> {
         title: Text(
           _isCorrection
               ? 'Correct ${widget.correcting!.guestId}'
-              : 'Prepare a Form C',
+              : 'Prepare a Form III',
         ),
       ),
       body: Column(
@@ -222,7 +223,7 @@ class _GuestFormScreenState extends State<GuestFormScreen> {
                 _mrzSection(context),
                 const SizedBox(height: 18),
                 Text(
-                  'Form C fields',
+                  'Form III fields',
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
                 const SizedBox(height: 4),
@@ -232,6 +233,12 @@ class _GuestFormScreenState extends State<GuestFormScreen> {
                     color: AppTheme.cautionInk,
                     fontWeight: FontWeight.w600,
                   ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '$whoIsCovered A guest who arrived before 1 September 2025 '
+                  'is labelled Form C, from the arrival time below.',
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 14),
                 for (final FormCField field in formCFields)

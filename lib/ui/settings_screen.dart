@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../data/register_store.dart';
 import '../domain/form_c.dart';
+import '../domain/law.dart';
 import '../domain/settings.dart';
 import 'app_scope.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The establishment's own details, the reporting window the operator sets,
+/// The establishment's own details, the operator's own reporting target,
 /// and the two confirmations that open exporting.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -20,6 +21,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final TextEditingController _name = TextEditingController();
   final TextEditingController _address = TextEditingController();
   final TextEditingController _reference = TextEditingController();
+  final TextEditingController _phone = TextEditingController();
   final TextEditingController _hours = TextEditingController();
   bool _layoutChecked = false;
   bool _windowChecked = false;
@@ -35,6 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _name.text = s.establishmentName;
     _address.text = s.establishmentAddress;
     _reference.text = s.establishmentReference;
+    _phone.text = s.establishmentPhone;
     _hours.text = '${s.reportingWindowHours}';
     _layoutChecked = s.layoutCheckedAgainstPortal;
     _windowChecked = s.reportingWindowChecked;
@@ -45,6 +48,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _name.dispose();
     _address.dispose();
     _reference.dispose();
+    _phone.dispose();
     _hours.dispose();
     super.dispose();
   }
@@ -53,10 +57,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final RegisterStore store = RegisterScope.of(context);
     final NavigatorState navigator = Navigator.of(context);
     final int? hours = int.tryParse(_hours.text.trim());
-    if (hours == null || hours < 1 || hours > 8760) {
+    if (hours == null || hours < 1 || hours > arrivalReportHours) {
       setState(() {
         _hoursProblem =
-            'Give the window as a whole number of hours between 1 and 8760.';
+            'Give a whole number of hours from 1 to $arrivalReportHours, the '
+            'limit rule 17(5) sets.';
       });
       return;
     }
@@ -66,8 +71,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
         establishmentName: _name.text.trim(),
         establishmentAddress: _address.text.trim(),
         establishmentReference: _reference.text.trim(),
+        establishmentPhone: _phone.text.trim(),
         reportingWindowHours: hours,
-        layoutCheckedAgainstPortal: _layoutChecked,
+        layoutCheckedVersion: _layoutChecked
+            ? formCLayoutVersion
+            : store.settings.layoutCheckedAgainstPortal
+            ? ''
+            : store.settings.layoutCheckedVersion,
         reportingWindowChecked: _windowChecked,
       ),
     );
@@ -106,8 +116,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           TextField(
             controller: _reference,
             decoration: const InputDecoration(
-              labelText: 'Your own hotel / FRRO registration reference',
+              labelText: 'Your establishment\'s reference on the portal',
               helperText: 'Optional. Whatever identifier the portal asks for.',
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _phone,
+            keyboardType: TextInputType.phone,
+            decoration: const InputDecoration(
+              labelText: 'Phone / mobile number of the place of stay',
+              helperText: 'Optional. Form III asks for it.',
             ),
           ),
 
@@ -129,11 +148,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
             controller: _hours,
             keyboardType: TextInputType.number,
             decoration: InputDecoration(
-              labelText: 'Hours from arrival (check current rules)',
+              labelText: 'Your own target, hours from arrival',
               errorText: _hoursProblem,
               helperText:
-                  'The app counts down against this figure and calls it '
-                  'yours. It is not a deadline this tool knows.',
+                  'At most $arrivalReportHours, the law\'s limit. Set less to '
+                  'be warned earlier.',
               helperMaxLines: 3,
             ),
           ),
@@ -145,8 +164,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 6),
           const Text(
-            'Exporting stays shut until both of these are ticked, because '
-            'this tool could not source either figure.',
+            'Exporting stays shut until both of these are ticked: the portal '
+            'form may differ from the Gazette text this layout follows.',
           ),
           const SizedBox(height: 6),
           CheckboxListTile(
@@ -156,8 +175,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onChanged: (bool? v) => setState(() => _layoutChecked = v ?? false),
             title: Text(
               'I have compared this tool\'s working field layout '
-              '($formCLayoutVersion) with the current Form C on the FRRO '
-              'portal.',
+              '($formCLayoutVersion) with the current Form III on the portal.',
             ),
           ),
           CheckboxListTile(
@@ -166,8 +184,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             controlAffinity: ListTileControlAffinity.leading,
             onChanged: (bool? v) => setState(() => _windowChecked = v ?? false),
             title: const Text(
-              'I have checked the current reporting requirement with the '
-              'Bureau of Immigration / FRRO.',
+              'I have read the reporting rules: Form III within 24 hours of '
+              'arrival, departure details within 24 hours of departure, OCI '
+              'cardholders included.',
             ),
           ),
 
@@ -195,12 +214,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'makes no network calls at all.',
               'Keep this device locked and keep its backups wherever your own '
                   'policy says passport copies belong.',
-              'Retention: this tool deletes nothing by itself, because a '
-                  'register that deletes itself is no register. It states no '
-                  'statutory retention period, because none was sourced for '
-                  'this tool. Decide how long you keep it, write that down, '
-                  'and delete the file when your own policy says to - '
-                  'uninstalling the app removes it.',
+              retentionRule,
+              'Retention: this tool deletes nothing by itself. Uninstalling '
+                  'the app removes the file, so keep a backup of it for at '
+                  'least a year after the last guest left before you do.',
             ],
           ),
           const SizedBox(height: 8),

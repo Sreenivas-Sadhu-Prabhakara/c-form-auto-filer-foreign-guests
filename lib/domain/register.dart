@@ -8,7 +8,7 @@
 ///   supersedes; both stay visible for ever.
 /// * **No back-dating.** [RegisterEntry.recordedAt] comes from the clock when
 ///   the entry is appended and must not move backwards. The arrival the guest
-///   asserts is a separate, separately-labelled field of the Form C values.
+///   asserts is a separate, separately-labelled field of the report values.
 /// * **Tamper-evident.** Each entry hashes the previous entry's hash together
 ///   with its own canonical form (SHA-256). [ForeignerRegister.verify] re-walks
 ///   the chain and names the index where it first breaks.
@@ -28,32 +28,51 @@ import 'form_c.dart';
 ///
 /// Tagged, and kept beside every entry, so that adding a field to the entry
 /// later does not make existing chains verify as broken: old entries keep
-/// hashing under the version they were written with.
+/// hashing under the version they were written with. The departure kinds
+/// added for Form III use the same canonical form (only their kind name is
+/// new), so the tag is unchanged and every saved register still verifies.
 const String registerEntryVersion = 'cform-register-entry-v1';
 
+/// The key a [RegisterEntryKind.departed] entry stores its time under.
+const String departedAtKey = 'departed_at';
+
 enum RegisterEntryKind {
-  /// A Form C draft prepared for a guest. Prepared is **not** filed.
+  /// A report draft (Form III, or Form C before 1 September 2025) prepared for a guest. Prepared is **not** filed.
   prepared,
 
   /// Corrected details, superseding an earlier entry for the same guest.
   correction,
 
-  /// The operator states that they filed this guest's Form C on the Bureau of
-  /// Immigration / FRRO portal themselves. The app can never write this by
-  /// itself: it has no way to know, and no way to find out.
+  /// The operator states that they filed this guest's arrival report (Form
+  /// III, or Form C before 1 September 2025) on the portal themselves. The app
+  /// can never write this by itself: it has no way to know.
   filingConfirmedByOperator,
+
+  /// The guest left, at the date and time in `values[departedAtKey]`. A later
+  /// one for the same guest supersedes it and must say why.
+  departed,
+
+  /// The operator states that they sent the departure details on the portal
+  /// (rule 17(6)). Like a filing confirmation, only the operator writes it.
+  departureReportedByOperator,
 }
 
 String _kindName(RegisterEntryKind k) => switch (k) {
   RegisterEntryKind.prepared => 'prepared',
   RegisterEntryKind.correction => 'correction',
   RegisterEntryKind.filingConfirmedByOperator => 'filing_confirmed_by_operator',
+  RegisterEntryKind.departed => 'departed',
+  RegisterEntryKind.departureReportedByOperator =>
+    'departure_reported_by_operator',
 };
 
 RegisterEntryKind? _kindFrom(String name) => switch (name) {
   'prepared' => RegisterEntryKind.prepared,
   'correction' => RegisterEntryKind.correction,
   'filing_confirmed_by_operator' => RegisterEntryKind.filingConfirmedByOperator,
+  'departed' => RegisterEntryKind.departed,
+  'departure_reported_by_operator' =>
+    RegisterEntryKind.departureReportedByOperator,
   _ => null,
 };
 
@@ -107,7 +126,8 @@ class RegisterEntry {
   /// Stable across corrections, so a guest's history can be followed.
   final String guestId;
 
-  /// Form C working-layout values. Empty for a filing confirmation.
+  /// Working-layout values. Empty for a filing confirmation; only
+  /// [departedAtKey] for a departure.
   final FormCValues values;
 
   final PassportDataSource passportDataSource;
@@ -248,6 +268,10 @@ class GuestView {
     required this.correctionSeqs,
     required this.filedAt,
     required this.filingReference,
+    this.departedAt,
+    this.departedSeq,
+    this.departureReportedAt,
+    this.departureReference = '',
   });
 
   final String guestId;
@@ -276,7 +300,20 @@ class GuestView {
 
   final String filingReference;
 
+  /// When the guest left, as the operator recorded it. Null: still staying,
+  /// or the departure was not recorded.
+  final DateTime? departedAt;
+
+  /// The departure entry in force, so a correction can supersede it.
+  final int? departedSeq;
+
+  /// When the operator confirmed sending the departure details.
+  final DateTime? departureReportedAt;
+  final String departureReference;
+
   bool get filingConfirmed => filedAt != null;
+  bool get departed => departedAt != null;
+  bool get departureReported => departureReportedAt != null;
   bool get corrected => correctionSeqs.isNotEmpty;
 
   /// Values safe to put in a list on a shared screen.
@@ -367,7 +404,7 @@ class ForeignerRegister {
     );
   }
 
-  /// Appends a prepared Form C draft for a new guest.
+  /// Appends a prepared report draft for a new guest.
   ///
   /// Throws [RegisterRuleViolation] when the draft does not satisfy the
   /// working layout, so a bad draft never reaches the chain.
@@ -379,7 +416,7 @@ class ForeignerRegister {
     final List<FormCProblem> problems = validateFormCValues(values);
     if (problems.isNotEmpty) {
       throw RegisterRuleViolation(
-        'Form C draft is not complete: '
+        'The report draft is not complete: '
         '${problems.map((FormCProblem p) => '${p.label}: ${p.message}').join(' ')}',
       );
     }
@@ -408,10 +445,11 @@ class ForeignerRegister {
       );
     }
     final RegisterEntry target = entries[supersedesSeq];
-    if (target.kind == RegisterEntryKind.filingConfirmedByOperator) {
+    if (target.kind != RegisterEntryKind.prepared &&
+        target.kind != RegisterEntryKind.correction) {
       throw RegisterRuleViolation(
-        'A filing confirmation is a statement the operator made; it cannot be '
-        'corrected, only followed by a note.',
+        'Only a guest\'s details can be corrected here. A filing or a '
+        'departure is corrected by recording it again.',
       );
     }
     if (note.trim().isEmpty) {
@@ -436,7 +474,7 @@ class ForeignerRegister {
     return (ForeignerRegister(<RegisterEntry>[...entries, entry]), entry);
   }
 
-  /// Records that the **operator** filed this guest's Form C on the portal.
+  /// Records that the **operator** filed this guest's arrival report on the portal.
   ///
   /// Nothing in this app can discover that a form was filed, so nothing in
   /// this app calls it except an explicit confirmation by the operator.
@@ -461,6 +499,85 @@ class ForeignerRegister {
     }
     final RegisterEntry entry = _seal(
       kind: RegisterEntryKind.filingConfirmedByOperator,
+      guestId: guestId,
+      recordedAt: recordedAt,
+      values: const <String, String>{},
+      passportDataSource: PassportDataSource.typedByOperator,
+      filingReference: filingReference,
+      note: note,
+    );
+    return (ForeignerRegister(<RegisterEntry>[...entries, entry]), entry);
+  }
+
+  /// Records that the guest left at [departedAt] (local time, as asserted).
+  ///
+  /// It cannot be before the recorded arrival or later than the clock. A
+  /// second departure for the same guest supersedes the first and needs a
+  /// [note] saying why.
+  (ForeignerRegister, RegisterEntry) recordDeparture({
+    required String guestId,
+    required DateTime departedAt,
+    required DateTime recordedAt,
+    String note = '',
+  }) {
+    final GuestView? g = guest(guestId);
+    if (g == null) {
+      throw RegisterRuleViolation('No guest "$guestId" in the register.');
+    }
+    final DateTime? arrival = assertedArrival(g.values);
+    if (arrival != null && departedAt.isBefore(arrival)) {
+      throw RegisterRuleViolation(
+        'The departure is before the recorded arrival '
+        '(${formatLocalDateTime(arrival)}). Check both times.',
+      );
+    }
+    if (departedAt.isAfter(recordedAt.toLocal())) {
+      throw RegisterRuleViolation(
+        'The departure is later than now. Record it when the guest has left.',
+      );
+    }
+    if (g.departed && note.trim().isEmpty) {
+      throw RegisterRuleViolation(
+        'A departure is already recorded. Say why this one replaces it.',
+      );
+    }
+    final RegisterEntry entry = _seal(
+      kind: RegisterEntryKind.departed,
+      guestId: guestId,
+      recordedAt: recordedAt,
+      values: <String, String>{departedAtKey: formatLocalDateTime(departedAt)},
+      passportDataSource: PassportDataSource.typedByOperator,
+      supersedes: g.departedSeq,
+      note: note,
+    );
+    return (ForeignerRegister(<RegisterEntry>[...entries, entry]), entry);
+  }
+
+  /// Records that the **operator** sent this guest's departure details on the
+  /// portal. Needs a recorded departure and the portal's reference.
+  (ForeignerRegister, RegisterEntry) confirmDepartureReported({
+    required String guestId,
+    required DateTime recordedAt,
+    required String filingReference,
+    String note = '',
+  }) {
+    final GuestView? g = guest(guestId);
+    if (g == null) {
+      throw RegisterRuleViolation('No guest "$guestId" in the register.');
+    }
+    if (!g.departed) {
+      throw RegisterRuleViolation(
+        'Record the departure first: there is nothing to have reported yet.',
+      );
+    }
+    if (filingReference.trim().isEmpty) {
+      throw RegisterRuleViolation(
+        'Type the acknowledgement or reference the portal gave you, so the '
+        'register records evidence and not just a tick.',
+      );
+    }
+    final RegisterEntry entry = _seal(
+      kind: RegisterEntryKind.departureReportedByOperator,
       guestId: guestId,
       recordedAt: recordedAt,
       values: const <String, String>{},
@@ -529,6 +646,10 @@ class ForeignerRegister {
           building[e.guestId]?.applyCorrection(e);
         case RegisterEntryKind.filingConfirmedByOperator:
           building[e.guestId]?.applyFiling(e);
+        case RegisterEntryKind.departed:
+          building[e.guestId]?.applyDeparture(e);
+        case RegisterEntryKind.departureReportedByOperator:
+          building[e.guestId]?.applyDepartureReported(e);
       }
     }
 
@@ -581,6 +702,10 @@ class _Building {
   final List<int> corrections = <int>[];
   DateTime? filedAt;
   String filingReference = '';
+  DateTime? departedAt;
+  int? departedSeq;
+  DateTime? departureReportedAt;
+  String departureReference = '';
 
   void applyCorrection(RegisterEntry e) {
     values = e.values;
@@ -597,6 +722,18 @@ class _Building {
     if (filingReference.isEmpty) filingReference = e.filingReference;
   }
 
+  void applyDeparture(RegisterEntry e) {
+    // The latest departure is in force; a report made against an earlier time
+    // still stands, because the operator did send it.
+    departedAt = parseLocalDateTime(e.values[departedAtKey] ?? '');
+    departedSeq = e.seq;
+  }
+
+  void applyDepartureReported(RegisterEntry e) {
+    departureReportedAt ??= e.recordedAt;
+    if (departureReference.isEmpty) departureReference = e.filingReference;
+  }
+
   GuestView build() => GuestView(
     guestId: original.guestId,
     preparedSeq: original.seq,
@@ -608,5 +745,9 @@ class _Building {
     correctionSeqs: List<int>.unmodifiable(corrections),
     filedAt: filedAt,
     filingReference: filingReference,
+    departedAt: departedAt,
+    departedSeq: departedSeq,
+    departureReportedAt: departureReportedAt,
+    departureReference: departureReference,
   );
 }

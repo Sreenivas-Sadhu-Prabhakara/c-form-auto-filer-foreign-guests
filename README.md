@@ -1,9 +1,17 @@
-# Form C preparer and foreigner register for small hotels and homestays
+# Form III (formerly Form C) preparer and foreigner register for small hotels and homestays
 
 A foreign guest hands over a passport at the desk. This app reads the two machine-readable
 lines at the bottom of the data page, verifies **every ICAO 9303 check digit** before it
-accepts a single field, maps what it read onto a Form C draft, and keeps the whole thing in
-an append-only, hash-chained foreigner register.
+accepts a single field, maps what it read onto a Form III draft, and keeps the whole thing in
+an append-only, hash-chained foreigner register, arrivals and departures both.
+
+**Form C no longer exists.** Since 1 September 2025 the Immigration and Foreigners Act 2025
+and the Immigration and Foreigners Rules 2025 have replaced the Registration of Foreigners
+Act 1939 and Rules 1992. Anyone who gives a foreigner a place to stay (hotel, homestay,
+paying guest house, tent, rented room; hospitals under rule 18) sends **Form III** within
+24 hours of arrival and the departure details within 24 hours of departure. Overseas
+Citizen of India cardholders are included. The repository keeps its old name
+(`c-form-auto-filer-foreign-guests`) so links do not break.
 
 Explainer site: **[docs/index.html](docs/index.html)** ·
 part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/).
@@ -14,14 +22,16 @@ part of [Open MSME](https://sreenivas-sadhu-prabhakara.github.io/openmsme/).
 
 This app **prepares** and **exports**. It has no portal credentials, it makes no network
 calls of any kind, and it cannot send a form anywhere. **You must file on the Bureau of
-Immigration / FRRO portal yourself.**
+Immigration portal (indianfrro.gov.in) yourself.**
 
 The register therefore tracks two different states, and never confuses them:
 
 | State | Who sets it |
 | --- | --- |
-| **PREPARED** | The app, when you record a guest. It means the Form C data exists in this app. Nothing more. |
+| **PREPARED** | The app, when you record a guest. It means the Form III data exists in this app. Nothing more. |
 | **FILED ON PORTAL** | You, explicitly, after you have filed it, with the acknowledgement the portal gave you. The app can never set this by itself, because nothing in the app can know it. |
+| **DEPARTED** | You, when the guest leaves, with the date and time. It starts the 24-hour departure countdown. |
+| **DEPARTURE REPORTED** | You, explicitly, after you have sent the departure details on the portal, with its reference. |
 
 The Open MSME catalog entry this tool was built from calls it an "auto-filer" and says it
 "batch-exports/submits to the immigration portal". It is not an auto-filer and it does not
@@ -43,7 +53,7 @@ exists to help avoid.
   reported as unread and **nothing** is taken from it - not a partial passport number, not a
   name, not a date. The failure names which group failed and never repeats a field value
   back at you, so a passport number cannot leak into an error message.
-- **Maps the read onto a Form C draft.** The MRZ carries surname, given names, sex, date of
+- **Maps the read onto a Form III draft.** The MRZ carries surname, given names, sex, date of
   birth, nationality code, passport number, issuing state and expiry. It carries nothing
   else, so everything else is left blank for you rather than guessed.
 - **Keeps an append-only register.** No edit path, no delete path, no back-dating. A mistake
@@ -57,10 +67,15 @@ exists to help avoid.
   stored entry. The canonical form is **version-tagged** (`cform-register-entry-v1`) and
   stored with each entry, so adding a field later cannot make existing chains verify as
   broken.
-- **Counts down against a window you set.** How long is left to report each arrival, against
-  a figure you type in Settings, labelled as yours.
-- **Exports.** A field-by-field Form C sheet for one guest, or the whole register as CSV.
-  Both carry the same three warnings at the top, so a printed sheet still says what it is.
+- **Counts down to both reports.** How long is left of the 24 hours to send Form III after
+  arrival (rule 17(5)), and of the 24 hours to send the departure details after departure
+  (rule 17(6)). You may set a shorter target of your own for arrivals, never a longer one.
+- **Picks the form by the arrival date.** A guest who arrived at the property before 1
+  September 2025 is labelled Form C, under the law of that time; from that day, Form III.
+  Old entries keep their old label.
+- **Exports.** A field-by-field sheet for one guest (titled Form III or Form C by the stay),
+  or the whole register as CSV with arrival and departure columns. Both carry the same three
+  warnings at the top, so a printed sheet still says what it is.
 
 ## Who it's for
 
@@ -73,30 +88,40 @@ The app does the reading and the record-keeping. The filing stays with you.
 | Rule, by its real name | What this tool does with it | Sourced? |
 | --- | --- | --- |
 | **ICAO Doc 9303** machine-readable travel documents, TD3 passport zone: field positions and the 7-3-1 mod-10 check digit | Fully implemented and tested - five check digits, filler handling, name transliteration, date groups | Yes. The algorithm and the TD3 layout are a published standard, and the tests include the ICAO specimen zone (ERIKSSON / Utopia) plus a second zone whose digits were computed by hand |
-| **Registration of Foreigners Act, 1939** and the **Registration of Foreigners Rules, 1992** | Named as the reason the register exists. No section number, obligation wording or penalty is quoted | Named only. Nothing is quoted from them |
-| **Form C**, Bureau of Immigration / FRRO | A Form C draft is prepared and exported using **this tool's own working layout**, not the prescribed form - see below | **No.** The current prescribed field layout could not be sourced |
-| The **reporting window** for an arrival | A user-editable number of hours, labelled "check current rules". The register counts down against your figure and says so | **No.** No deadline computation, penalty amount or category exemption is asserted |
+| **Immigration and Foreigners Act 2025** (13 of 2025) and **Immigration and Foreigners Rules 2025** (G.S.R. 596(E), published and in force 1 September 2025), **rule 17** (rule 18 for hospitals) | The report is Form III. Form III within 24 hours of arrival and departure details within 24 hours of departure are counted down as the law's limits. OCI cardholders are named as covered. The signed record must be kept electronically for at least one year, which Settings states | Yes. Read in the Gazette text on 28 December 2026: https://www.thc.nic.in/Central%20Governmental%20Rules/Immigration%20and%20Foreigners%20Rules,%202025..pdf . Effective 1 September 2025, all in `lib/domain/law.dart` |
+| **Form III** | Drafted with this tool's working layout `working-layout-v2`, which covers every particular printed in Form III in the Gazette (premises and phone; name, nationality, passport, visa or OCI number and type, phone in India, email, remarks; arrived from, date and time of arrival, purpose, previous place of stay; departure date and time, next destination) | The Gazette's printed form, yes. The portal's online form may ask for more or in another order, so the layout is still labelled as the tool's own |
+| **Registration of Foreigners Act, 1939**, **Registration of Foreigners Rules, 1992**, **Form C** | Used only to label stays whose guest arrived before 1 September 2025. No section, deadline or penalty is quoted | Named only. Repealed on 1 September 2025 |
+| The reporting window for a **Form C** stay | Your own figure, labelled as yours | No |
 | Nationality codes | Kept and shown exactly as the zone prints them, never expanded into a country name | No country-code table is shipped, on purpose |
 
 ### The field layout is this tool's own
 
-The exact field layout of the current Form C on the FRRO portal could not be sourced for
-this tool. So the field list is **this tool's own working layout**, version
-`working-layout-v1`, and it lives in exactly one file:
-[`lib/domain/form_c.dart`](lib/domain/form_c.dart). Correcting it is one edit there.
+The field list is **this tool's own working layout**, version `working-layout-v2`, in
+exactly one file: [`lib/domain/form_c.dart`](lib/domain/form_c.dart). v2 adds the Form III
+particulars that the old Form C layout (v1) lacked. The file and its field keys keep the old
+"form C" names, because every saved register entry stores those keys and hashes them:
+renaming them would make every saved register fail to verify. The rule names, dates and
+limits live in [`lib/domain/law.dart`](lib/domain/law.dart).
 
-Every screen that renders it, and the top of every export, carries this sentence:
-
-> Field layout: this tool's own working layout (working-layout-v1), NOT the prescribed
-> Form C. The exact field list and order of the current Form C on the FRRO portal was not
-> available to the author. Check every field against the current portal form before you
-> file.
+Every screen that renders the layout, and the top of every export, says it is the tool's
+own layout and must be checked against the portal before you file.
 
 **Exporting stays switched off** until you tick, in Settings, that you have compared the
-layout with the current portal form *and* checked the current reporting window with the
-FRRO. Until then exports are blocked and the stamp reads `DRAFT - UNCHECKED` rather than
-`PREPARED - NOT SUBMITTED`. The point is that an unchecked figure blocks the output rather
-than merely footnoting it.
+layout with the current Form III on the portal *and* that you have read the reporting rules.
+Until then exports are blocked and the stamp reads `DRAFT - UNCHECKED` rather than
+`PREPARED - NOT SUBMITTED`.
+
+### If you used the app before this update
+
+Nothing you saved changes value, and the register still verifies: the new departure entries
+use the same version-tagged canonical form. Two saved settings may be out of date, and the
+home screen names each one:
+
+- **A reporting window longer than 24 hours.** Since 1 September 2025 the law sets 24 hours,
+  so Form III stays are counted against 24 hours; your figure still applies to Form C stays
+  before that date. One button, **Use 24 hours**, replaces it.
+- **The layout tick.** You ticked that you checked layout v1. The layout is now v2, so
+  exports stay shut until you check it again and tick in Settings.
 
 ## Install and run
 
@@ -111,7 +136,7 @@ flutter pub get
 flutter create . --platforms=android,ios   # or macos, linux, windows
 flutter run
 
-flutter test                               # 134 tests
+flutter test                               # 152 tests
 flutter analyze
 dart format --output=none --set-exit-if-changed .
 ```
@@ -160,14 +185,17 @@ It can be read by:
 Nobody else. There is no account, no server, no sync, no analytics and no network call.
 
 Passport and visa numbers are **masked in every list view** (`******2C3`) and never appear
-in an export's file name - exports are named `form-c-sheet-G1-2026-12-15-1030.txt`, by
-internal register id and clock only. The app writes **no log lines at all**; a test fails the
+in an export's file name - exports are named `form-iii-sheet-G1-2026-12-15-1030.txt`
+(`form-c-sheet-...` for a stay before 1 September 2025) or
+`foreign-guest-register-....csv`, by form, internal register id and clock only. The app writes **no log lines at all**; a test fails the
 build if `print`, `debugPrint` or `log` appears in `lib/`.
 
-**Retention.** The app deletes nothing by itself, because a register that deletes itself is
-no register. It states **no statutory retention period**, because none was sourced for this
-tool. Decide how long you keep the file, write that down, and delete it when your own policy
-says to. Uninstalling the app removes it.
+**Retention.** Rule 17(1) requires the particulars, signed by the guest on arrival and at
+departure, to be kept electronically for **at least one year**, and shown on demand to the
+Registration Officer, a District Magistrate or a police officer not below Head Constable.
+The app deletes nothing by itself, but it **does not capture the guest's signature**: keep
+the signed record as well. Uninstalling the app removes the file, so keep a backup for at
+least a year after the last guest left before you do.
 
 ## How the code is laid out
 
@@ -183,10 +211,11 @@ docs/       the explainer site published with GitHub Pages
 | File | What it owns |
 | --- | --- |
 | `domain/mrz.dart` | ICAO 9303 TD3: character values, the 7-3-1 check digit, field positions, name filler, date groups, century inference. The only place a zone is read |
-| `domain/form_c.dart` | **The Form C working layout**, its validation, masking, and the mapping from a verified MRZ. The only place the layout is written down |
-| `domain/register.dart` | Append-only entries, the version-tagged canonical form, the SHA-256 chain, `verify()`, and the replay that derives the guest views |
-| `domain/settings.dart` | The operator's establishment details, the reporting window they set, the two confirmations that open exporting, and the time-remaining arithmetic |
-| `domain/export.dart` | The Form C sheet, the register CSV, CSV quoting, and the file names that carry no identifier |
+| `domain/law.dart` | **Which form and which law** for a stay, by its arrival date; the 24-hour limits, retention and OCI wording, with the source. The only place the law is written down |
+| `domain/form_c.dart` | **The report's working layout** (Form III fields; the name is kept for stored keys), its validation, masking, and the mapping from a verified MRZ. The only place the layout is written down |
+| `domain/register.dart` | Append-only entries (prepared, correction, filed, departed, departure reported), the version-tagged canonical form, the SHA-256 chain, `verify()`, and the replay that derives the guest views |
+| `domain/settings.dart` | The operator's establishment details, their own reporting target, the two confirmations that open exporting, saved figures the law has moved past, and the arrival and departure countdowns |
+| `domain/export.dart` | The report sheet, the register CSV, CSV quoting, and the file names that carry no identifier |
 | `data/register_store.dart` | One JSON document, atomic write, loud failure when it will not parse |
 
 `lib/domain/` imports no Flutter, no `dart:io` and no plugin, so it runs and is tested
@@ -217,10 +246,13 @@ No state management, HTTP, date, i18n, analytics or crash-reporting package. Sta
   identity cards, 36-character TD2 documents and MRV visa stickers use different field
   positions and check-digit sets, and are **refused with a message** rather than mis-sliced
   into passport fields. Type those details by hand.
-- **The Form C field layout is this tool's own working layout**, not the prescribed form.
-  Check it against the current portal form before you file.
-- **It asserts no deadline, no penalty amount and no exemption.** The reporting window is
+- **The Form III field layout is this tool's own working layout.** It follows the form
+  printed in the Gazette, but check it against the current portal form before you file.
+- **It counts the 24-hour limits of rule 17 and nothing else.** It quotes no penalty
+  amount and decides no exemption. For Form C stays before 1 September 2025 the window is
   your figure.
+- **It does not capture the guest's signature**, which rule 17 requires on arrival and at
+  departure. Keep the signed record yourself.
 - **The century of an MRZ date is an inference, not a reading.** ICAO writes years as two
   digits and does not state the century. This tool resolves a date of birth to the most
   recent past year and an expiry to the year nearest today, always shows the raw six digits

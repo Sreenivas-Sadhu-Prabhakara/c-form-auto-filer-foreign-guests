@@ -1,3 +1,4 @@
+import 'package:cform_register/domain/form_c.dart';
 import 'package:cform_register/domain/register.dart';
 import 'package:cform_register/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,16 +26,18 @@ void main() {
   const OperatorSettings settings = OperatorSettings(
     establishmentName: 'Hill View Homestay',
     establishmentAddress: '12 Market Road',
-    layoutCheckedAgainstPortal: true,
+    layoutCheckedVersion: formCLayoutVersion,
     reportingWindowChecked: true,
   );
 
-  group('the window is the operator\'s figure, and says so', () {
-    test('the caveat names it as theirs and states no rule', () {
-      expect(reportingWindowCaveat, contains('Check current rules'));
-      expect(reportingWindowCaveat, contains('a figure you set'));
-      expect(reportingWindowCaveat, contains('no penalty'));
-      expect(reportingWindowCaveat, contains('no exemption'));
+  group('the window is the law\'s for Form III, and says so', () {
+    test('the caveat states the rule and its 24 hours', () {
+      expect(reportingWindowCaveat, contains('Rule 17'));
+      expect(
+        reportingWindowCaveat,
+        contains('24 hours of the guest\'s arrival'),
+      );
+      expect(reportingWindowCaveat, contains('Overseas Citizen of India'));
     });
 
     test('every countdown line repeats whose figure it is', () {
@@ -43,8 +46,7 @@ void main() {
         settings,
         DateTime(2026, 12, 15, 6),
       );
-      expect(status.headline, contains('you set'));
-      expect(status.headline, contains('24h'));
+      expect(status.headline, contains('24h limit for Form III (rule 17(5))'));
     });
   });
 
@@ -107,7 +109,7 @@ void main() {
       );
       // The same arrival and the same clock: only the operator's figure moved.
       expect(status.state, WindowState.pastWindow);
-      expect(status.headline, contains('2h past the 12h window you set'));
+      expect(status.headline, contains('2h past the 12h target you set'));
       expect(
         reportingStatus(
           guestArrivingAt('2026-12-14T20:00'),
@@ -153,7 +155,10 @@ void main() {
           DateTime(2026, 12, 20),
         );
         expect(status.state, WindowState.filingConfirmed);
-        expect(status.headline, contains('You recorded this as filed'));
+        expect(
+          status.headline,
+          contains('You recorded this Form III as filed'),
+        );
       },
     );
   });
@@ -171,10 +176,10 @@ void main() {
         const OperatorSettings half = OperatorSettings(
           establishmentName: 'Hill View',
           establishmentAddress: '12 Market Road',
-          layoutCheckedAgainstPortal: true,
+          layoutCheckedVersion: formCLayoutVersion,
         );
         expect(half.exportsAllowed, isFalse);
-        expect(half.exportBlockReasons.single, contains('reporting window'));
+        expect(half.exportBlockReasons.single, contains('reporting rules'));
       });
 
       test('with both ticked and an address, exporting opens', () {

@@ -1,4 +1,5 @@
-/// Exports: a Form C draft sheet for one guest, and a CSV of the register.
+/// Exports: a report sheet for one guest (Form III, or Form C for a stay that
+/// began before 1 September 2025), and a CSV of the register.
 ///
 /// Every export carries the same three statements at the top, taken from
 /// [notSubmittedWarning], [layoutWarning] and [reportingWindowCaveat], so a
@@ -9,6 +10,7 @@
 library;
 
 import 'form_c.dart';
+import 'law.dart';
 import 'register.dart';
 import 'settings.dart';
 
@@ -20,22 +22,29 @@ String exportStamp(OperatorSettings settings) =>
     settings.exportsAllowed ? 'PREPARED - NOT SUBMITTED' : 'DRAFT - UNCHECKED';
 
 /// File name for an export. Deliberately carries no passport number, no visa
-/// number and no guest name - only the internal register id and the clock.
+/// number and no guest name - only the form, the internal register id and the
+/// clock.
 String exportFileName({
   required String kind,
   required DateTime now,
   String? guestId,
+  ReportingRegime? regime,
 }) {
   final String stamp =
       '${formatIsoDate(now)}-'
       '${now.hour.toString().padLeft(2, '0')}'
       '${now.minute.toString().padLeft(2, '0')}';
   final String middle = guestId == null ? '' : '-$guestId';
-  return 'form-c-$kind$middle-$stamp';
+  final String form = regime == null
+      ? 'foreign-guest'
+      : regime.isForm3
+      ? 'form-iii'
+      : 'form-c';
+  return '$form-$kind$middle-$stamp';
 }
 
-List<String> _preamble(OperatorSettings settings) => <String>[
-  'FORM C DATA - ${exportStamp(settings)}',
+List<String> _preamble(OperatorSettings settings, String title) => <String>[
+  '$title - ${exportStamp(settings)}',
   notSubmittedWarning,
   layoutWarning,
   reportingWindowCaveat,
@@ -48,11 +57,17 @@ String formCDraftSheet({
   required ChainCheck chain,
   required DateTime now,
 }) {
+  final ReportingRegime regime = regimeFor(assertedArrival(guest.values));
+  final DepartureStatus departure = departureStatus(guest, now);
   final StringBuffer out = StringBuffer();
-  for (final String line in _preamble(settings)) {
+  for (final String line in _preamble(
+    settings,
+    '${regime.formName.toUpperCase()} DATA',
+  )) {
     out.writeln(line);
     out.writeln();
   }
+  out.writeln('Form for this stay     : ${regime.formName}, ${regime.law}');
   out.writeln('-' * 72);
   out.writeln('Register id            : ${guest.guestId}');
   out.writeln('Prepared at (UTC)      : ${guest.preparedAt.toIso8601String()}');
@@ -69,6 +84,18 @@ String formCDraftSheet({
     'Filed on the portal    : '
     '${guest.filingConfirmed ? 'operator confirmed at ${guest.filedAt!.toIso8601String()} (ref ${guest.filingReference})' : 'NOT confirmed by the operator'}',
   );
+  out.writeln(
+    'Departure              : '
+    '${guest.departed ? formatLocalDateTime(guest.departedAt!) : 'not recorded'}',
+  );
+  out.writeln('Departure report       : ${departure.headline}');
+  if (guest.departureReported) {
+    out.writeln(
+      'Departure reported     : operator confirmed at '
+      '${guest.departureReportedAt!.toIso8601String()} '
+      '(ref ${guest.departureReference})',
+    );
+  }
   out.writeln('Register chain         : ${chain.summary}');
   out.writeln('Sheet produced (local) : ${formatLocalDateTime(now)}');
   out.writeln('-' * 72);
@@ -84,7 +111,7 @@ String formCDraftSheet({
   out.writeln('-' * 72);
   out.writeln(
     'End of sheet. This file has not been sent anywhere. File it yourself on '
-    'the Bureau of Immigration / FRRO portal.',
+    'the Bureau of Immigration portal (indianfrro.gov.in).',
   );
   return out.toString();
 }
@@ -110,7 +137,11 @@ String registerCsv({
   required DateTime now,
 }) {
   final StringBuffer out = StringBuffer();
-  for (final String line in _preamble(settings)) {
+  for (final String line in _preamble(
+    settings,
+    'FOREIGN GUEST REPORT DATA (Form III; Form C for stays before 1 September '
+    '2025)',
+  )) {
     out.writeln(_csvRow(<String>[line]));
   }
   out.writeln(_csvRow(<String>[chain.summary]));
@@ -119,8 +150,10 @@ String registerCsv({
   );
   out.writeln(
     _csvRow(<String>[
-      'Reporting window configured by the operator: '
-          '${settings.reportingWindowHours} hours',
+      'Arrival report: $arrivalReportHours hours for Form III stays (your '
+          'own target: ${settings.reportingWindowHours} hours, used when '
+          'shorter, and for Form C stays). Departure report: '
+          '$departureReportHours hours.',
     ]),
   );
   out.writeln();
@@ -128,6 +161,7 @@ String registerCsv({
   out.writeln(
     _csvRow(<String>[
       'register_id',
+      'form',
       'prepared_at_utc',
       'entry_in_force',
       'entry_hash',
@@ -136,6 +170,10 @@ String registerCsv({
       'filing_confirmed_at_utc',
       'filing_reference',
       'window_status',
+      'departed_at',
+      'departure_reported_at_utc',
+      'departure_reference',
+      'departure_status',
       for (final FormCField f in formCFields) f.key,
     ]),
   );
@@ -145,6 +183,7 @@ String registerCsv({
     out.writeln(
       _csvRow(<String>[
         g.guestId,
+        status.regime.formName,
         g.preparedAt.toIso8601String(),
         '${g.effectiveSeq}',
         g.entryHash,
@@ -155,6 +194,10 @@ String registerCsv({
         g.filedAt?.toIso8601String() ?? '',
         g.filingReference,
         status.headline,
+        g.departed ? formatLocalDateTime(g.departedAt!) : '',
+        g.departureReportedAt?.toIso8601String() ?? '',
+        g.departureReference,
+        departureStatus(g, now).headline,
         for (final FormCField f in formCFields) g.values[f.key] ?? '',
       ]),
     );

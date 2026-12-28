@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../domain/form_c.dart';
+import '../domain/law.dart';
 import '../domain/register.dart';
 import '../domain/settings.dart';
 
@@ -156,7 +157,7 @@ class RegisterStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Appends a prepared Form C draft. Throws [RegisterRuleViolation] when the
+  /// Appends a prepared report draft. Throws [RegisterRuleViolation] when the
   /// draft is not fit to be recorded.
   Future<RegisterEntry> prepare({
     required FormCValues values,
@@ -206,6 +207,43 @@ class RegisterStore extends ChangeNotifier {
     await _persist();
     return entry;
   }
+
+  Future<RegisterEntry> recordDeparture({
+    required String guestId,
+    required DateTime departedAt,
+    String note = '',
+  }) async {
+    final (ForeignerRegister next, RegisterEntry entry) = _register
+        .recordDeparture(
+          guestId: guestId,
+          departedAt: departedAt,
+          recordedAt: DateTime.now().toUtc(),
+          note: note,
+        );
+    _register = next;
+    await _persist();
+    return entry;
+  }
+
+  Future<RegisterEntry> confirmDepartureReported({
+    required String guestId,
+    required String filingReference,
+  }) async {
+    final (ForeignerRegister next, RegisterEntry entry) = _register
+        .confirmDepartureReported(
+          guestId: guestId,
+          recordedAt: DateTime.now().toUtc(),
+          filingReference: filingReference,
+        );
+    _register = next;
+    await _persist();
+    return entry;
+  }
+
+  /// The one action that replaces a saved window longer than the law's.
+  Future<void> takeLegalWindow() => updateSettings(
+    _settings.copyWith(reportingWindowHours: arrivalReportHours),
+  );
 
   Future<void> updateSettings(OperatorSettings settings) async {
     _settings = settings;

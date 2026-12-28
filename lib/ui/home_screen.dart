@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/register_store.dart';
 import '../domain/export.dart';
 import '../domain/form_c.dart';
+import '../domain/law.dart';
 import '../domain/register.dart';
 import '../domain/settings.dart';
 import 'app_scope.dart';
@@ -14,8 +15,8 @@ import 'settings_screen.dart';
 import 'theme.dart';
 import 'widgets.dart';
 
-/// The register: every guest prepared, and how long is left against the window
-/// the operator configured.
+/// The register: every guest prepared, how long is left to report each
+/// arrival, and each departure that still has to be reported.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -81,6 +82,18 @@ class _HomeScreenState extends State<HomeScreen> {
                           'register exists only until the app closes.',
                     ],
                   ),
+                if (settings.outdated.isNotEmpty)
+                  NoticeCard(
+                    title: 'Saved settings the law has moved past',
+                    tone: NoticeTone.caution,
+                    lines: settings.outdated,
+                    trailing: settings.reportingWindowHours > arrivalReportHours
+                        ? OutlinedButton(
+                            onPressed: store.takeLegalWindow,
+                            child: const Text('Use 24 hours'),
+                          )
+                        : null,
+                  ),
                 _summary(context, guests, settings, now),
                 if (!settings.exportsAllowed)
                   NoticeCard(
@@ -110,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     (GuestView g) => _GuestTile(
                       guest: g,
                       status: reportingStatus(g, settings, now),
+                      departure: departureStatus(g, now),
                     ),
                   ),
                 if (guests.isNotEmpty) ...<Widget>[
@@ -156,6 +170,9 @@ class _HomeScreenState extends State<HomeScreen> {
               reportingStatus(g, settings, now).state == WindowState.pastWindow,
         )
         .length;
+    final int departuresDue = guests
+        .where((GuestView g) => departureStatus(g, now).needsAction)
+        .length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -168,14 +185,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            past == 0
-                ? 'None past the ${settings.reportingWindowHours}h window you '
-                      'configured.'
-                : '$past past the ${settings.reportingWindowHours}h window you '
-                      'configured.',
+            '${past == 0 ? 'None' : '$past'} past the arrival report limit. '
+            '$departuresDue departure(s) still to report.',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: past == 0 ? null : AppTheme.alertInk,
-              fontWeight: past == 0 ? FontWeight.w400 : FontWeight.w700,
+              color: past == 0 && departuresDue == 0 ? null : AppTheme.alertInk,
+              fontWeight: past == 0 && departuresDue == 0
+                  ? FontWeight.w400
+                  : FontWeight.w700,
             ),
           ),
           const SizedBox(height: 4),
@@ -228,10 +244,15 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _GuestTile extends StatelessWidget {
-  const _GuestTile({required this.guest, required this.status});
+  const _GuestTile({
+    required this.guest,
+    required this.status,
+    required this.departure,
+  });
 
   final GuestView guest;
   final WindowStatus status;
+  final DepartureStatus departure;
 
   @override
   Widget build(BuildContext context) {
@@ -265,9 +286,8 @@ class _GuestTile extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              guest.filingConfirmed
-                  ? 'FILED ON PORTAL - you confirmed it'
-                  : 'PREPARED - not filed',
+              '${status.regime.formName}: '
+              '${guest.filingConfirmed ? 'FILED ON PORTAL - you confirmed it' : 'PREPARED - not filed'}',
               style: TextStyle(
                 fontWeight: FontWeight.w700,
                 color: guest.filingConfirmed
@@ -277,6 +297,17 @@ class _GuestTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(status.headline, style: TextStyle(color: ink)),
+            if (guest.departed)
+              Text(
+                departure.headline,
+                style: TextStyle(
+                  color: departure.state == DepartureState.pastWindow
+                      ? AppTheme.alertInk
+                      : departure.needsAction
+                      ? AppTheme.cautionInk
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
             if (guest.corrected)
               Text(
                 'Corrected: entry ${guest.correctionSeqs.join(', ')} '

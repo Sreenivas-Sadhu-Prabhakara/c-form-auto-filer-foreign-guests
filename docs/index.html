@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; form-action 'self'">
-<title>Form C preparer and foreigner register for small hotels and homestays &middot; Open MSME</title>
-<meta name="description" content="Free offline app for homestays, guesthouses and small hotels in India: reads the passport MRZ with every ICAO 9303 check digit verified, prepares Form C for a foreign guest and keeps an append-only foreigner register. It does not submit anything &mdash; you file on the FRRO portal yourself.">
+<title>Form III (formerly Form C) preparer and foreigner register for small hotels and homestays &middot; Open MSME</title>
+<meta name="description" content="Free offline app for homestays, guesthouses and small hotels in India: reads the passport MRZ with every ICAO 9303 check digit verified, prepares Form III (which replaced Form C on 1 September 2025) for a foreign guest and keeps an append-only foreigner register of arrivals and departures. It does not submit anything &mdash; you file on the portal yourself.">
 <meta name="color-scheme" content="light dark">
-<meta property="og:title" content="Form C preparer and foreigner register for small hotels and homestays">
-<meta property="og:description" content="Reads the passport machine-readable zone, checks every ICAO 9303 check digit, prepares Form C and keeps a tamper-evident foreigner register. Nothing is transmitted.">
+<meta property="og:title" content="Form III (formerly Form C) preparer and foreigner register for small hotels and homestays">
+<meta property="og:description" content="Reads the passport machine-readable zone, checks every ICAO 9303 check digit, prepares Form III and keeps a tamper-evident foreigner register. Nothing is transmitted.">
 <meta property="og:type" content="website">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/style.css">
@@ -21,7 +21,7 @@
     <a class="brand" href="./">
       <span class="dot"></span>
       <b>Open MSME</b>
-      <span class="tag">Form C preparer</span>
+      <span class="tag">Form III preparer</span>
     </a>
     <span class="sp"></span>
     <a class="home" href="https://sreenivas-sadhu-prabhakara.github.io/openmsme/">All tools</a>
@@ -33,12 +33,13 @@
   <section class="hero">
     <div class="wrap">
       <div class="eyebrow">Tourism &amp; hospitality &middot; India</div>
-      <h1>Form C preparer and foreigner register for small hotels and homestays</h1>
-      <p class="lede">A foreign guest hands over a passport at the desk. The app reads the two machine-readable lines at the bottom of the data page, verifies <strong>every ICAO 9303 check digit</strong> before it accepts a single field, maps what it read onto a Form C draft, and keeps the whole thing in an append-only register you can hand to an inspector.</p>
+      <h1>Form III (formerly Form C) preparer and foreigner register for small hotels and homestays</h1>
+      <p class="lede">A foreign guest hands over a passport at the desk. The app reads the two machine-readable lines at the bottom of the data page, verifies <strong>every ICAO 9303 check digit</strong> before it accepts a single field, maps what it read onto a Form III draft, and keeps the whole thing, arrivals and departures, in an append-only register you can hand to an inspector.</p>
+      <p><strong>Form C no longer exists.</strong> Since 1 September 2025, under the Immigration and Foreigners Act 2025 and Rules 2025 (rule 17), anyone who gives a foreigner a place to stay, homestays and paying guests included, sends <strong>Form III</strong> within 24 hours of arrival and the departure details within 24 hours of departure. Overseas Citizen of India cardholders are included.</p>
       <div class="who">
         <span class="pill">Homestays, guesthouses and small hotels hosting foreign tourists</span>
-        <span class="pill reg">Registration of Foreigners Act, 1939</span>
-        <span class="pill reg">Form C &middot; Bureau of Immigration / FRRO</span>
+        <span class="pill reg">Immigration and Foreigners Rules 2025, rule 17</span>
+        <span class="pill reg">Form III &middot; Bureau of Immigration</span>
         <span class="pill reg">On-device only</span>
       </div>
     </div>
@@ -48,7 +49,7 @@
     <section class="card">
 
       <div class="note">
-        <p><strong>It does not submit anything.</strong> This app <em>prepares</em> and <em>exports</em> Form C data. It has no portal credentials, it makes no network calls of any kind, and it cannot send a form anywhere. <strong>You must file on the Bureau of Immigration / FRRO portal yourself.</strong></p>
+        <p><strong>It does not submit anything.</strong> This app <em>prepares</em> and <em>exports</em> Form III data. It has no portal credentials, it makes no network calls of any kind, and it cannot send a form anywhere. <strong>You must file on the Bureau of Immigration portal (indianfrro.gov.in) yourself.</strong></p>
         <p>The register therefore tracks two different things, and never confuses them: <strong>prepared</strong> (the app did this) and <strong>filed on the portal</strong> (you did this, and you told the app so, with the acknowledgement the portal gave you). Nothing in the app can set the second one by itself, because nothing in the app can know it.</p>
         <p>The catalog entry that this tool was built from calls it an &ldquo;auto-filer&rdquo;. It is not one. A hotelier who believes a form has been filed when it has only been exported faces exactly the penalty this tool exists to help avoid, so the word has been dropped everywhere it appeared.</p>
       </div>
@@ -57,30 +58,30 @@
         <h2>What it does</h2>
         <p><strong>Reads the passport MRZ, properly.</strong> The machine-readable zone of a passport is a standardised thing: two lines of 44 characters, defined in ICAO Doc 9303, carrying check digits over the passport number, the date of birth, the date of expiry, the optional-data field and a composite over all of them. Each check digit is the character values times the repeating weights 7, 3, 1, summed, modulo 10. The app computes all five and compares them with what is printed.</p>
         <p><strong>A failed check digit is a failed read.</strong> If any digit does not match, the app reports the zone as unread and takes <em>nothing</em> from it &mdash; not a partial passport number, not a name, not a date. A zone whose digits do not add up has been mis-typed, mis-scanned or altered, and a half-read passport number filed as if it were confirmed is worse than no read at all. The failure message names which group failed and never repeats a field value back at you.</p>
-        <p><strong>Maps the read onto a Form C draft.</strong> The MRZ carries the surname, the given names, sex, date of birth, nationality code, passport number, issuing state and date of expiry. It does not carry the place of issue, the visa, the date of arrival in India, or anything about the stay &mdash; so the app leaves those blank for you to fill, rather than guessing.</p>
+        <p><strong>Maps the read onto a Form III draft.</strong> The MRZ carries the surname, the given names, sex, date of birth, nationality code, passport number, issuing state and date of expiry. It does not carry the place of issue, the visa, the date of arrival in India, or anything about the stay &mdash; so the app leaves those blank for you to fill, rather than guessing.</p>
         <p><strong>Keeps an append-only register.</strong> No edit path, no delete path, no back-dating. A mistake is corrected by appending a new entry that names the entry it supersedes and says why; both stay visible for ever. Every entry hashes the previous entry&rsquo;s hash together with its own canonical form (SHA-256), and the app can re-walk the chain and name the entry at which it first breaks.</p>
-        <p><strong>Counts down against a window you set.</strong> The register shows how long is left to report each arrival &mdash; against a figure you type in Settings, labelled as yours, not as a rule the app knows.</p>
-        <p><strong>Exports, on paper or in a spreadsheet.</strong> A field-by-field Form C sheet for one guest, or the whole register as CSV. Both carry the same three warnings at the top, so a printed sheet still says what it is.</p>
+        <p><strong>Counts down to both reports.</strong> How long is left of the 24 hours to send Form III after arrival, and of the 24 hours to send the departure details after the guest leaves. You may set a shorter target of your own, never a longer one. A guest who arrived before 1 September 2025 is labelled Form C, as the law then was.</p>
+        <p><strong>Exports, on paper or in a spreadsheet.</strong> A field-by-field Form III sheet for one guest, or the whole register as CSV. Both carry the same three warnings at the top, so a printed sheet still says what it is.</p>
 
         <h2>Who it&rsquo;s for</h2>
         <p>Homestays, guesthouses and small hotels in India that host foreign tourists, and that currently re-key passport and visa details into a government portal by hand with a queue at the desk. The app does the reading and the record-keeping; the filing stays with you.</p>
 
         <h2>The rules it names, and the rules it does not invent</h2>
-        <p>The <strong>Registration of Foreigners Act, 1939</strong>, the <strong>Registration of Foreigners Rules, 1992</strong>, <strong>Form C</strong> and the <strong>Bureau of Immigration / FRRO</strong> are real and are named here by their real names. Three things about them are deliberately <em>not</em> encoded:</p>
+        <p>The <strong>Immigration and Foreigners Act 2025</strong> and the <strong>Immigration and Foreigners Rules 2025</strong> (G.S.R. 596(E), in force 1 September 2025) replaced the Registration of Foreigners Act 1939 and Rules 1992. Rule 17 is what the app counts against: <strong>Form III within 24 hours of arrival</strong>, <strong>departure details within 24 hours of departure</strong>, OCI cardholders included, and the guest&rsquo;s signed particulars <strong>kept electronically for at least one year</strong>. Two things are deliberately <em>not</em> encoded:</p>
         <ul>
-          <li><strong>The exact field layout of Form C.</strong> The current prescribed layout on the FRRO portal could not be sourced for this tool, so the app uses <strong>its own working layout</strong>, kept in one file, labelled as such on every screen and at the top of every export. Check it field by field against the current portal form before you file. Exporting stays switched off until you tick, in Settings, that you have done so.</li>
-          <li><strong>The reporting deadline.</strong> There is a reporting requirement; its current computation &mdash; the clock it runs from, which guest categories it covers, what happens when it is missed &mdash; is not stated by this tool. The window is a number of hours you set, labelled &ldquo;check current rules&rdquo;, and the countdown is described as being against your figure. The app states no penalty amount and no exemption.</li>
+          <li><strong>The portal&rsquo;s exact form.</strong> The app&rsquo;s working layout covers every particular printed in Form III in the Gazette, but the online form may ask for more or in another order. It is kept in one file and labelled as the tool&rsquo;s own on every screen and export. Exporting stays switched off until you tick, in Settings, that you have checked it.</li>
           <li><strong>Which country a nationality code means.</strong> The app ships no country-code table and will not expand <code>UTO</code> or <code>GBR</code> into a country name, because an authoritative-looking wrong nationality on a filing is worse than a blank field. You copy the nationality as printed on the data page.</li>
         </ul>
 
         <h2>How it works, at the desk</h2>
         <ol class="steps">
-          <li>Fill in your establishment&rsquo;s name and address in Settings once, set the reporting window, and tick the two confirmations.</li>
+          <li>Fill in your establishment&rsquo;s name and address in Settings once, and tick the two confirmations.</li>
           <li>Press <strong>Add a guest</strong> and type or paste the two MRZ lines from the bottom of the passport data page.</li>
           <li>Press <strong>Read the zone</strong>. Either every check digit matches &mdash; and the app lists all five and fills the fields it can &mdash; or the read fails loudly and fills nothing.</li>
           <li>Fill in what the MRZ does not carry: nationality in words, the visa, the date and port of arrival in India, and the details of the stay. The arrival time has a one-tap &ldquo;now&rdquo; button.</li>
           <li>Press <strong>Record as PREPARED</strong>. The entry joins the register, hashed onto the chain.</li>
-          <li>Export the sheet, file it on the FRRO portal yourself, and then record the portal&rsquo;s acknowledgement back in the app. That is a separate, explicit step with its own tick box and a required reference.</li>
+          <li>Export the sheet, file it on the portal yourself within 24 hours of arrival, and then record the portal&rsquo;s acknowledgement back in the app. That is a separate, explicit step with its own tick box and a required reference.</li>
+          <li>When the guest leaves, press <strong>Record the departure</strong>. Send the departure details on the portal within 24 hours, then record that too.</li>
           <li>If something was mis-keyed, press <strong>Record a correction</strong>. The old entry stays; a new one supersedes it and says why.</li>
         </ol>
 
@@ -101,7 +102,7 @@ flutter analyze</code></pre>
         <p>One JSON document in the app&rsquo;s own private directory on the device, holding the register entries and your settings. Passport numbers, visa numbers and nationality are in it, because that is what a foreigner register is.</p>
         <p>It can be read by this app, by anyone who can unlock the device, and by anyone who can read a backup of the device. Nobody else &mdash; there is no account, no server, no sync, no analytics and no network call anywhere in the code, and a test fails the build if an HTTP client, a socket or a URL launcher ever appears in it.</p>
         <p>Passport numbers are masked in every list view (<code>******2C3</code>), and never appear in an export&rsquo;s file name or in a log line &mdash; the app writes no log lines at all.</p>
-        <p><strong>Retention.</strong> The app deletes nothing by itself; a register that deletes itself is no register. It states <em>no</em> statutory retention period, because none was sourced for this tool. Decide how long you keep the file, write that down, and delete it when your own policy says to. Uninstalling the app removes it.</p>
+        <p><strong>Retention.</strong> Rule 17(1) requires the guest&rsquo;s particulars, signed on arrival and at departure, to be kept electronically for <strong>at least one year</strong>. The app deletes nothing by itself, but it does not capture the signature: keep the signed record as well. Uninstalling the app removes the file, so keep a backup for at least a year after the last guest left.</p>
       </div>
 
       <h2>Features</h2>
@@ -136,7 +137,7 @@ flutter analyze</code></pre>
         </div>
         <div class="feat">
           <h3>Blocked until checked</h3>
-          <p>Exporting stays shut until you confirm the field layout against the current portal form and the reporting window with the FRRO.</p>
+          <p>Exporting stays shut until you confirm the field layout against the current Form III on the portal and that you have read the reporting rules.</p>
         </div>
       </div>
 
@@ -144,9 +145,9 @@ flutter analyze</code></pre>
         <p><strong>What this app does not do.</strong> It does <strong>not submit, file, upload or transmit anything</strong>, and it never will &mdash; it has no network code. It holds no portal credentials.</p>
         <p>It does <strong>not scan</strong>. There is no camera capture and no OCR in this release: you type or paste the MRZ. No physical scanner test and no OCR accuracy measurement has been done, because there is no scanner and no OCR to measure.</p>
         <p>It reads the <strong>two-line, 44-character passport zone only</strong> (ICAO 9303 TD3). Three-line TD1 identity cards, 36-character TD2 documents and MRV visa stickers use different field positions and are refused rather than mis-sliced &mdash; type those details by hand.</p>
-        <p>It uses <strong>its own working field layout</strong> for Form C, not the prescribed form, because the prescribed layout could not be sourced. Check it against the current portal form before you file.</p>
-        <p>It asserts <strong>no deadline, no penalty amount and no exemption</strong>. The reporting window is a figure you set and the app says so wherever it shows a countdown.</p>
-        <p>It does not expand nationality codes into country names, does not validate visa categories, does not check whether a passport or visa is valid for the stay, and does not decide whether a particular guest must be reported at all. Those are judgements for you and for the FRRO.</p>
+        <p>It uses <strong>its own working field layout</strong> for Form III, following the form printed in the Gazette. Check it against the current portal form before you file.</p>
+        <p>It counts the <strong>24-hour limits of rule 17</strong> and nothing else: no penalty amount, no exemption. It does not capture the guest&rsquo;s signature.</p>
+        <p>It does not expand nationality codes into country names, does not validate visa categories, does not check whether a passport or visa is valid for the stay, and does not decide whether a particular guest must be reported at all. Those are judgements for you and for the Registration Officer.</p>
         <p>It is <strong>one device, one register</strong>. There is no sync and no automatic backup: if the phone is lost, wiped or reset, the register goes with it. The CSV export is the only backup and you have to remember to take it.</p>
         <p>It makes nobody compliant. It prepares a record and helps you keep it; filing correctly and on time remains yours.</p>
       </div>

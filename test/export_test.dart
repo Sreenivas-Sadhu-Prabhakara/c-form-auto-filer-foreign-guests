@@ -1,5 +1,6 @@
 import 'package:cform_register/domain/export.dart';
 import 'package:cform_register/domain/form_c.dart';
+import 'package:cform_register/domain/law.dart';
 import 'package:cform_register/domain/register.dart';
 import 'package:cform_register/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,7 +10,7 @@ import 'register_test.dart' show completeDraft;
 const OperatorSettings ready = OperatorSettings(
   establishmentName: 'Hill View Homestay',
   establishmentAddress: '12 Market Road, Madikeri',
-  layoutCheckedAgainstPortal: true,
+  layoutCheckedVersion: formCLayoutVersion,
   reportingWindowChecked: true,
 );
 
@@ -39,8 +40,9 @@ void main() {
         kind: 'sheet',
         now: now,
         guestId: 'G1',
+        regime: form3,
       );
-      expect(sheet, 'form-c-sheet-G1-2026-12-15-1030');
+      expect(sheet, 'form-iii-sheet-G1-2026-12-15-1030');
       expect(sheet, isNot(contains('L898902C3')));
       expect(sheet, isNot(contains('ERIKSSON')));
     });
@@ -48,7 +50,7 @@ void main() {
     test('the register export is named by the clock alone', () {
       expect(
         exportFileName(kind: 'register', now: now),
-        'form-c-register-2026-12-15-1030',
+        'foreign-guest-register-2026-12-15-1030',
       );
     });
   });
@@ -64,7 +66,7 @@ void main() {
     });
   });
 
-  group('the Form C sheet', () {
+  group('the report sheet', () {
     late String sheet;
 
     setUp(() {
@@ -78,7 +80,7 @@ void main() {
     });
 
     test('it opens with all three standing statements', () {
-      expect(sheet, startsWith('FORM C DATA - PREPARED - NOT SUBMITTED'));
+      expect(sheet, startsWith('FORM III DATA - PREPARED - NOT SUBMITTED'));
       expect(sheet, contains(notSubmittedWarning));
       expect(sheet, contains(layoutWarning));
       expect(sheet, contains(reportingWindowCaveat));
@@ -88,7 +90,7 @@ void main() {
       expect(sheet, contains('NOT confirmed by the operator'));
       expect(
         sheet,
-        contains('File it yourself on the Bureau of Immigration / FRRO portal'),
+        contains('File it yourself on the Bureau of Immigration portal'),
       );
     });
 
@@ -121,7 +123,10 @@ void main() {
       expect(filedSheet, contains('operator confirmed at'));
       expect(filedSheet, contains('FRRO-ACK-123'));
       // Even then, the sheet itself is still only prepared.
-      expect(filedSheet, startsWith('FORM C DATA - PREPARED - NOT SUBMITTED'));
+      expect(
+        filedSheet,
+        startsWith('FORM III DATA - PREPARED - NOT SUBMITTED'),
+      );
     });
   });
 
@@ -141,10 +146,11 @@ void main() {
     });
 
     test('the warnings survive into the spreadsheet', () {
-      expect(csv, contains('FORM C DATA - PREPARED - NOT SUBMITTED'));
+      expect(csv, contains('FOREIGN GUEST REPORT DATA'));
+      expect(csv, contains('PREPARED - NOT SUBMITTED'));
       expect(csv, contains('does not submit anything'));
       expect(csv, contains('working layout'));
-      expect(csv, contains('Reporting window configured by the operator: 24'));
+      expect(csv, contains('Arrival report: 24 hours for Form III stays'));
     });
 
     test('the header names every layout field', () {
@@ -162,7 +168,7 @@ void main() {
       final String row = rows.firstWhere((String r) => r.startsWith('G1,'));
       expect(row, contains('L898902C3'));
       expect(row, contains('mrz_verified'));
-      expect(row, contains('24h window you set'));
+      expect(row, contains('24h limit for Form III'));
     });
 
     test('a value with a comma or a quote is quoted properly', () {

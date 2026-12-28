@@ -1,4 +1,5 @@
 import 'package:cform_register/data/register_store.dart';
+import 'package:cform_register/domain/form_c.dart';
 import 'package:cform_register/domain/register.dart';
 import 'package:cform_register/domain/settings.dart';
 import 'package:cform_register/main.dart';
@@ -34,7 +35,7 @@ Future<RegisterStore> openApp(
 const OperatorSettings configured = OperatorSettings(
   establishmentName: 'Hill View Homestay',
   establishmentAddress: '12 Market Road, Madikeri',
-  layoutCheckedAgainstPortal: true,
+  layoutCheckedVersion: formCLayoutVersion,
   reportingWindowChecked: true,
 );
 
@@ -70,12 +71,12 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('current Form C on the FRRO portal'),
+      find.textContaining('current Form III on the portal'),
       findsOneWidget,
     );
   });
 
-  testWidgets('a clean MRZ fills the Form C fields and records as PREPARED', (
+  testWidgets('a clean MRZ fills the Form III fields and records as PREPARED', (
     WidgetTester tester,
   ) async {
     final RegisterStore store = await openApp(tester, settings: configured);
@@ -128,7 +129,7 @@ void main() {
     // Back on the register, with the number masked.
     expect(find.text('ERIKSSON, ANNA MARIA'), findsOneWidget);
     expect(find.textContaining('passport ******2C3'), findsOneWidget);
-    expect(find.text('PREPARED - not filed'), findsOneWidget);
+    expect(find.text('Form III: PREPARED - not filed'), findsOneWidget);
     expect(find.textContaining('L898902C3'), findsNothing);
   });
 
@@ -289,4 +290,92 @@ void main() {
     );
     expect(store.register.verify().ok, isTrue);
   });
+
+  // The Form III update's new screens at phone size and large text: an
+  // overflow fails the test.
+  for (final double scale in <double>[1.0, 1.3]) {
+    testWidgets('phone, text x$scale: saved 48h window, then a departure', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      tester.platformDispatcher.textScaleFactorTestValue = scale;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final RegisterStore store = RegisterStore(MemoryRegisterFile());
+      await store.load();
+      await store.updateSettings(configured.copyWith(reportingWindowHours: 48));
+      await store.prepare(
+        values: <String, String>{
+          'surname': 'ERIKSSON',
+          'given_names': 'ANNA MARIA',
+          'sex': 'F',
+          'date_of_birth': '1974-08-12',
+          'nationality_code': 'UTO',
+          'nationality_name': 'Utopian',
+          'passport_number': 'L898902C3',
+          'passport_valid_until': '2031-04-15',
+          'arrived_at_property_at': '2026-12-14T21:30',
+        },
+        passportDataSource: PassportDataSource.mrzVerified,
+      );
+      await tester.pumpWidget(CFormRegisterApp(store: store));
+      await tester.pumpAndSettle();
+      addTearDown(() async => tester.pumpWidget(const SizedBox.shrink()));
+
+      expect(
+        find.text('Saved settings the law has moved past'),
+        findsOneWidget,
+      );
+      await tester.ensureVisible(find.text('Use 24 hours'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Use 24 hours'));
+      await tester.pumpAndSettle();
+      expect(store.settings.reportingWindowHours, 24);
+      expect(find.text('Saved settings the law has moved past'), findsNothing);
+
+      await tester.tap(find.text('ERIKSSON, ANNA MARIA'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Departure not recorded'), 200);
+      final Finder depart = find.text('Record the departure');
+      await tester.scrollUntilVisible(depart, 200);
+      await tester.tap(depart);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Date and time the guest left'),
+        '2026-12-17T09:00',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Record it'));
+      await tester.pumpAndSettle();
+      expect(store.register.guests().single.departed, isTrue);
+      await tester.scrollUntilVisible(
+        find.text('Departed 2026-12-17T09:00'),
+        -200,
+      );
+
+      final Finder reported = find.text(
+        'I have reported the departure on the portal',
+      );
+      await tester.scrollUntilVisible(reported, 200);
+      await tester.ensureVisible(reported);
+      await tester.pumpAndSettle();
+      await tester.tap(reported);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('I filed it myself on the portal'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('I filed it myself on the portal'));
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Portal acknowledgement / reference'),
+        'DEP-1',
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Record it'));
+      await tester.pumpAndSettle();
+      expect(store.register.guests().single.departureReference, 'DEP-1');
+      expect(store.register.verify().ok, isTrue);
+    });
+  }
 }

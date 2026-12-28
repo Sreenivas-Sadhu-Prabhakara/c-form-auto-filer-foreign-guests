@@ -1,0 +1,105 @@
+{
+  "format": "cform-register-file-v1",
+  "settings": {
+    "establishment_name": "Hill View Homestay",
+    "establishment_address": "12 Market Road, Madikeri",
+    "establishment_reference": "",
+    "reporting_window_hours": 48,
+    "layout_checked_against_portal": true,
+    "reporting_window_checked": true
+  },
+  "entries": [
+    {
+      "version": "cform-register-entry-v1",
+      "seq": 0,
+      "recorded_at": "2025-08-31T18:30:00.000Z",
+      "kind": "prepared",
+      "guest_id": "G1",
+      "supersedes": null,
+      "passport_data_source": "mrz_verified",
+      "note": "",
+      "filing_reference": "",
+      "values": {
+        "establishment_name": "Hill View Homestay",
+        "establishment_address": "12 Market Road, Madikeri",
+        "surname": "ERIKSSON",
+        "given_names": "ANNA MARIA",
+        "sex": "F",
+        "date_of_birth": "1974-08-12",
+        "nationality_code": "UTO",
+        "nationality_name": "Utopian",
+        "passport_number": "L898902C3",
+        "passport_valid_until": "2031-04-15",
+        "arrived_at_property_at": "2025-08-31T23:30"
+      },
+      "prev_hash": "",
+      "hash": "c5ba7f64f078b4a2afdda5659580ac83faeaec8aa442dee4f5b28f18fd37a147"
+    },
+    {
+      "version": "cform-register-entry-v1",
+      "seq": 1,
+      "recorded_at": "2025-08-31T19:00:00.000Z",
+      "kind": "prepared",
+      "guest_id": "G2",
+      "supersedes": null,
+      "passport_data_source": "typed_by_operator",
+      "note": "",
+      "filing_reference": "",
+      "values": {
+        "establishment_name": "Hill View Homestay",
+        "establishment_address": "12 Market Road, Madikeri",
+        "surname": "NOVAK",
+        "given_names": "ANNA MARIA",
+        "sex": "F",
+        "date_of_birth": "1974-08-12",
+        "nationality_code": "UTO",
+        "nationality_name": "Utopian",
+        "passport_number": "X1234567",
+        "passport_valid_until": "2031-04-15",
+        "arrived_at_property_at": "2025-09-01T00:10"
+      },
+      "prev_hash": "c5ba7f64f078b4a2afdda5659580ac83faeaec8aa442dee4f5b28f18fd37a147",
+      "hash": "b92b0ca472d95b8dc93e59bb0a5f3df58fa077b60f0bd4f008e0ccc99b97ac87"
+    },
+    {
+      "version": "cform-register-entry-v1",
+      "seq": 2,
+      "recorded_at": "2025-08-31T20:00:00.000Z",
+      "kind": "correction",
+      "guest_id": "G2",
+      "supersedes": 1,
+      "passport_data_source": "typed_by_operator",
+      "note": "accent",
+      "filing_reference": "",
+      "values": {
+        "establishment_name": "Hill View Homestay",
+        "establishment_address": "12 Market Road, Madikeri",
+        "surname": "NOVÁK",
+        "given_names": "ANNA MARIA",
+        "sex": "F",
+        "date_of_birth": "1974-08-12",
+        "nationality_code": "UTO",
+        "nationality_name": "Utopian",
+        "passport_number": "X1234567",
+        "passport_valid_until": "2031-04-15",
+        "arrived_at_property_at": "2025-09-01T00:10"
+      },
+      "prev_hash": "b92b0ca472d95b8dc93e59bb0a5f3df58fa077b60f0bd4f008e0ccc99b97ac87",
+      "hash": "22dd8f084c385c827bb3991b19540b06579195c661350912aca35979051d1b06"
+    },
+    {
+      "version": "cform-register-entry-v1",
+      "seq": 3,
+      "recorded_at": "2025-09-01T02:00:00.000Z",
+      "kind": "filing_confirmed_by_operator",
+      "guest_id": "G1",
+      "supersedes": null,
+      "passport_data_source": "typed_by_operator",
+      "note": "",
+      "filing_reference": "ACK-1",
+      "values": {},
+      "prev_hash": "22dd8f084c385c827bb3991b19540b06579195c661350912aca35979051d1b06",
+      "hash": "294172393f346dce4126fdc27d4b5932e5fccfe2ba74bdd6a5524872f8db20d9"
+    }
+  ]
+}

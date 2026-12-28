@@ -109,7 +109,7 @@ class NoticeCard extends StatelessWidget {
 
 enum NoticeTone { alert, caution, confirmed, neutral }
 
-/// A label and its value, the way the Form C sheet reads.
+/// A label and its value, the way the report sheet reads.
 class FieldRow extends StatelessWidget {
   const FieldRow({required this.label, required this.value, super.key});
 
