@@ -173,6 +173,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final int departuresDue = guests
         .where((GuestView g) => departureStatus(g, now).needsAction)
         .length;
+    // Still staying, or left unrecorded (every guest saved before departures
+    // were tracked): the app cannot tell, so it counts them rather than say 0.
+    final int noDeparture = guests.where((GuestView g) => !g.departed).length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: Column(
@@ -186,7 +189,8 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 4),
           Text(
             '${past == 0 ? 'None' : '$past'} past the arrival report limit. '
-            '$departuresDue departure(s) still to report.',
+            '$departuresDue departure(s) still to report.'
+            '${noDeparture == 0 ? '' : ' $noDeparture guest(s) with no departure recorded: still staying, or record when they left.'}',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: past == 0 && departuresDue == 0 ? null : AppTheme.alertInk,
               fontWeight: past == 0 && departuresDue == 0

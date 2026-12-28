@@ -62,6 +62,33 @@ void main() {
     );
   });
 
+  testWidgets('guests with no departure recorded are counted, not hidden', (
+    WidgetTester tester,
+  ) async {
+    // A register from before the update has no departure entries at all; the
+    // summary must not read "0 departure(s) still to report" as all clear.
+    final RegisterStore store = await openApp(tester, settings: configured);
+    await store.prepare(
+      values: <String, String>{
+        'surname': 'ERIKSSON',
+        'given_names': 'ANNA MARIA',
+        'sex': 'F',
+        'date_of_birth': '1974-08-12',
+        'nationality_code': 'UTO',
+        'nationality_name': 'Utopian',
+        'passport_number': 'L898902C3',
+        'passport_valid_until': '2031-04-15',
+        'arrived_at_property_at': '2025-10-02T12:00',
+      },
+      passportDataSource: PassportDataSource.mrzVerified,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('1 guest(s) with no departure recorded'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a fresh install says exports are shut and why', (
     WidgetTester tester,
   ) async {
